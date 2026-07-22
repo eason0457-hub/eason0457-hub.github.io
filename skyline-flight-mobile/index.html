@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#07131d" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Skyline Flight Mobile</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="game-shell" aria-label="Skyline Flight Mobile 3D 飞行游戏">
+      <canvas id="game-canvas" aria-label="3D 飞行画面"></canvas>
+      <div class="sky-vignette" aria-hidden="true"></div>
+
+      <section id="loading-screen" class="screen screen--visible" aria-live="polite">
+        <div class="loading-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <p>正在准备飞机与岛屿…</p>
+      </section>
+
+      <section id="start-screen" class="screen start-screen" aria-labelledby="game-title">
+        <div class="start-copy">
+          <div class="eyebrow"><span></span> MOBILE FLIGHT SIM</div>
+          <h1 id="game-title">SKYLINE<br /><strong>FLIGHT</strong></h1>
+          <p class="start-subtitle">穿越海岛山谷，再把飞机安全带回跑道。</p>
+          <div class="start-actions">
+            <button id="start-button" class="primary-button" type="button">
+              <span>开始飞行</span><b aria-hidden="true">→</b>
+            </button>
+            <button id="tutorial-button" class="glass-button" type="button">操作说明</button>
+          </div>
+          <div class="start-settings" aria-label="游戏设置">
+            <button id="menu-quality-button" class="text-button" type="button">
+              画质 <strong data-quality-label>中</strong>
+            </button>
+            <span aria-hidden="true"></span>
+            <button id="menu-mute-button" class="text-button" type="button">
+              声音 <strong data-mute-label>开</strong>
+            </button>
+          </div>
+        </div>
+        <div class="start-flight-card" aria-hidden="true">
+          <span class="card-label">TRAINING ROUTE 01</span>
+          <div class="route-line"><i></i><i></i><i></i><i></i></div>
+          <div class="card-stats">
+            <span><b>8</b> CHECKPOINTS</span>
+            <span><b>≈ 6</b> MIN</span>
+            <span><b>LOW</b> ALTITUDE</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="tutorial-screen" class="screen modal-screen" aria-labelledby="tutorial-title">
+        <div class="modal-card tutorial-card">
+          <header>
+            <div>
+              <span class="eyebrow">QUICK BRIEFING</span>
+              <h2 id="tutorial-title">第一次飞，也能起落</h2>
+            </div>
+            <button id="tutorial-close" class="icon-button" type="button" aria-label="关闭说明">×</button>
+          </header>
+          <div class="tutorial-grid">
+            <article>
+              <div class="control-sketch stick-sketch"><i></i><b>↕</b><b>↔</b></div>
+              <h3>左手飞行杆</h3>
+              <p>向上推：低头；向下拉：抬头。左右控制滚转。</p>
+            </article>
+            <article>
+              <div class="control-sketch throttle-sketch"><i></i><b>▲</b></div>
+              <h3>右手油门</h3>
+              <p>向上滑增加推力，松手后会保持当前油门。</p>
+            </article>
+            <article>
+              <div class="control-sketch rudder-sketch"><b>◀</b><b>▶</b></div>
+              <h3>方向舵</h3>
+              <p>长按辅助偏航；滑跑时也能微调跑道方向。</p>
+            </article>
+            <article>
+              <div class="control-sketch stall-sketch"><b>STALL</b><i></i></div>
+              <h3>别把机头拉太高</h3>
+              <p>低速大迎角会失速。先低头恢复速度，再缓慢拉起。</p>
+            </article>
+          </div>
+          <div class="takeoff-strip">
+            <span>01 油门推高</span><i></i><span>02 达到 110 km/h</span><i></i><span>03 轻拉起飞</span>
+          </div>
+          <button id="tutorial-start" class="primary-button" type="button">明白，开始飞行</button>
+        </div>
+      </section>
+
+      <section id="hud" aria-label="飞行仪表">
+        <div class="hud-top-left instrument-cluster">
+          <div class="instrument instrument--primary">
+            <span>空速</span><strong id="hud-speed">000</strong><small>km/h</small>
+          </div>
+          <div class="instrument">
+            <span>高度</span><strong id="hud-altitude">000</strong><small>m</small>
+          </div>
+          <div class="instrument instrument--compact">
+            <span>垂直速度</span><strong id="hud-vspeed">+0.0</strong><small>m/s</small>
+          </div>
+          <div class="instrument instrument--compact">
+            <span>航向</span><strong id="hud-heading">000°</strong><small id="hud-heading-cardinal">N</small>
+          </div>
+        </div>
+
+        <div class="mission-panel">
+          <span id="hud-stage">阶段 1 / 6</span>
+          <strong id="hud-mission">沿跑道加速并起飞</strong>
+          <div class="mission-progress"><i id="hud-mission-progress"></i></div>
+          <small id="hud-mission-hint">油门推至 100%，达到速度后轻拉摇杆</small>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="score-block"><span>得分</span><strong id="hud-score">00000</strong></div>
+          <div class="health-block">
+            <span>机体 <b id="hud-health-text">100%</b></span>
+            <div><i id="hud-health-bar"></i></div>
+          </div>
+        </div>
+
+        <div id="warning-stack" class="warning-stack" aria-live="assertive">
+          <div id="stall-warning" class="warning warning--danger">失速 <small>降低机头 · 恢复速度</small></div>
+          <div id="terrain-warning" class="warning warning--amber">拉起 <small>地面接近</small></div>
+          <div id="boundary-warning" class="warning warning--amber">请返航 <small>即将飞出任务空域</small></div>
+        </div>
+
+        <div id="target-indicator" class="target-indicator" aria-hidden="true">
+          <i>➤</i><span id="target-distance">0.0 km</span>
+        </div>
+
+        <div class="center-reticle" aria-hidden="true"><i></i><i></i><b></b></div>
+
+        <div class="utility-bar" aria-label="快捷操作">
+          <button id="camera-button" class="utility-button" type="button" aria-label="切换摄像机">
+            <span aria-hidden="true">◫</span><small id="camera-label">追尾</small>
+          </button>
+          <button id="restart-button" class="utility-button" type="button" aria-label="重新开始">
+            <span aria-hidden="true">↻</span><small>重开</small>
+          </button>
+          <button id="quality-button" class="utility-button" type="button" aria-label="切换画质">
+            <span aria-hidden="true">◇</span><small data-quality-label>中</small>
+          </button>
+          <button id="mute-button" class="utility-button" type="button" aria-label="静音">
+            <span id="mute-icon" aria-hidden="true">◖</span><small data-mute-label>开</small>
+          </button>
+          <button id="pause-button" class="utility-button" type="button" aria-label="暂停">
+            <span aria-hidden="true">Ⅱ</span><small>暂停</small>
+          </button>
+        </div>
+      </section>
+
+      <section id="touch-controls" aria-label="触摸飞行控制">
+        <div id="joystick-zone" class="joystick-zone" aria-label="俯仰和滚转摇杆">
+          <div class="joystick-ring">
+            <span class="axis axis--up">PUSH</span>
+            <span class="axis axis--down">PULL</span>
+            <span class="axis axis--left">L</span>
+            <span class="axis axis--right">R</span>
+            <i class="joystick-cross"></i>
+            <div id="joystick-knob" class="joystick-knob"><b></b></div>
+          </div>
+          <span class="control-caption">FLIGHT STICK</span>
+        </div>
+
+        <div class="rudder-controls" aria-label="方向舵">
+          <button id="rudder-left" class="rudder-button" type="button"><b>◀</b><span>左舵</span></button>
+          <button id="rudder-right" class="rudder-button" type="button"><span>右舵</span><b>▶</b></button>
+        </div>
+
+        <div id="throttle-zone" class="throttle-zone" aria-label="油门滑杆">
+          <div class="throttle-readout"><strong id="throttle-value">0</strong><span>%</span></div>
+          <div class="throttle-track">
+            <div id="throttle-fill" class="throttle-fill"></div>
+            <div id="throttle-knob" class="throttle-knob"><i></i><i></i><i></i></div>
+            <span class="throttle-max">MAX</span>
+            <span class="throttle-idle">IDLE</span>
+          </div>
+          <span class="control-caption">THROTTLE</span>
+        </div>
+      </section>
+
+      <section id="pause-screen" class="screen modal-screen" aria-labelledby="pause-title">
+        <div class="modal-card pause-card">
+          <span class="eyebrow">FLIGHT PAUSED</span>
+          <h2 id="pause-title">飞行已暂停</h2>
+          <p id="pause-reason">所有飞行物理与操控都已冻结。</p>
+          <div class="vertical-actions">
+            <button id="resume-button" class="primary-button" type="button">继续飞行</button>
+            <button id="pause-restart-button" class="glass-button" type="button">重新开始</button>
+            <button id="home-button" class="text-button" type="button">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="result-screen" class="screen modal-screen" aria-labelledby="result-title">
+        <div class="modal-card result-card">
+          <header>
+            <div>
+              <span id="result-kicker" class="eyebrow">MISSION COMPLETE</span>
+              <h2 id="result-title">训练航线完成</h2>
+              <p id="result-reason">平稳降落，欢迎回来。</p>
+            </div>
+            <div id="result-grade" class="grade-badge">A</div>
+          </header>
+          <div class="result-score"><span>总得分</span><strong id="result-score">0</strong></div>
+          <div class="result-grid">
+            <div><span>飞行时间</span><strong id="result-time">00:00</strong></div>
+            <div><span>检查点</span><strong id="result-checkpoints">0 / 8</strong></div>
+            <div><span>最大高度</span><strong id="result-max-alt">0 m</strong></div>
+            <div><span>最大速度</span><strong id="result-max-speed">0 km/h</strong></div>
+            <div><span>失速次数</span><strong id="result-stalls">0</strong></div>
+            <div><span>碰撞次数</span><strong id="result-collisions">0</strong></div>
+          </div>
+          <div class="landing-evaluation">
+            <span>降落评价</span><strong id="result-landing">尚未降落</strong>
+          </div>
+          <div class="result-actions">
+            <button id="result-restart-button" class="primary-button" type="button">再次挑战</button>
+            <button id="result-home-button" class="glass-button" type="button">返回主菜单</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="orientation-screen" class="orientation-screen" aria-live="polite">
+        <div class="phone-rotate" aria-hidden="true"><i></i></div>
+        <h2>请将手机横屏</h2>
+        <p>旋转后会自动恢复适配，飞行状态不会丢失。</p>
+      </section>
+
+      <section id="fatal-error" class="screen modal-screen" role="alert">
+        <div class="modal-card error-card">
+          <span class="eyebrow">SYSTEM CHECK</span>
+          <h2>3D 引擎未能启动</h2>
+          <p id="fatal-error-message">请确认浏览器已开启 WebGL，然后重新加载页面。</p>
+          <button class="primary-button" type="button" onclick="location.reload()">重新加载</button>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" aria-live="polite"></div>
+      <noscript>本游戏需要启用 JavaScript。</noscript>
+    </main>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
